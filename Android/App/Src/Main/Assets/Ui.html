@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Source Launcher</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:#303030;color:#c4c4c4;font:14px Roboto,"Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:auto 1fr;grid-template-rows:100%}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+nav{background:#d6d6d6;width:104px;display:grid;grid-template-rows:100%}
+#ports{overflow-y:auto;scrollbar-width:none}
+.prow{display:flex;width:104px}
+#ports .prow>button:first-child{width:58px;height:58px;display:grid;place-items:center}
+#ports .prow>button.on{background:#3a9bdc}
+.badge{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font:900 17px Impact,"Arial Black",sans-serif;border:2px solid #0004}
+#ports .missing .badge{opacity:.4}
+#gear{width:46px;height:58px;color:#111;display:grid;place-items:center}
+#stage{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+header{background:#252525;color:#1c7fe0;text-align:center;font:900 19px "Arial Black","Segoe UI",sans-serif;letter-spacing:1px;padding:0 8px;line-height:40px;white-space:nowrap;display:grid;grid-template-columns:74px minmax(0,1fr) 74px;align-items:center}
+#title{grid-column:2;display:flex;justify-content:center;min-width:0}
+#title canvas{max-width:100%;height:auto;image-rendering:pixelated}
+#mute{grid-column:1;justify-self:start;display:flex;color:#ddd;padding:0 10px;height:40px;align-items:center}
+#youtube{grid-column:3;justify-self:end;display:flex}
+#youtube img{height:30px;width:auto}
+#bg{position:absolute;inset:60px 20px 40px;background:center/contain no-repeat;opacity:.16;pointer-events:none}
+#games{position:relative;list-style:none;overflow-y:auto;flex:1;padding:0 16px 90px 0}
+#games button{width:100%;display:grid;grid-template-columns:80px 1fr;gap:16px;padding:6px 0;text-align:left;border-bottom:2px solid #0b3f94;height:92px}
+#games button.on{background:#2e74a8d9;color:#e8f2fa}
+#games button{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.tile{width:80px;height:80px;display:grid;place-items:center;color:#fffc;font:900 28px Impact,"Arial Black",sans-serif}
+.info{display:grid;align-content:space-between;min-width:0;padding:2px 0}
+.info b{font-size:20px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-right:80px}
+.empty{padding:36px 28px;line-height:1.7;overflow-wrap:anywhere}
+#actions{position:absolute;right:0;bottom:30px;background:#26324acc;display:flex;gap:18px;padding:6px 14px;align-items:center}
+#modbtn{position:relative;display:flex}
+#modbtn img{width:60px;height:auto}
+#count{position:absolute;top:-14px;right:-9px;background:#c62828;color:#fff;font-size:12px;border-radius:9px;padding:0 6px}
+#play{width:52px;height:52px;border-radius:50%;background:#d32f2f;display:grid;place-items:center;color:#fff}
+#msg{background:#1c1c1c;font-size:13px;line-height:24px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msg.err{color:#ff7b70}
+dialog{margin:auto;background:#2b2b2b;color:#ddd;border:2px solid #1c7fe0;width:min(620px,94vw);max-height:90vh;padding:16px}
+dialog::backdrop{background:#000b}
+h2{font-size:16px;color:#5aaeff;margin-bottom:8px}
+label{display:block;margin:10px 0 3px;font-size:13px}
+input{width:100%;background:#111;color:#eee;border:1px solid #555;padding:7px 9px;font:13px Consolas,monospace}
+p{font-size:12px;color:#999;line-height:1.5;margin-top:4px}
+#crash{border:0;background:url(/caixa.png) center/100% 100% no-repeat;width:min(480px,94vw);aspect-ratio:588/393;padding:44px 48px;overflow:hidden}
+#crash[open]{display:flex;flex-direction:column;justify-content:center;gap:12px}
+#crashmsg{font-size:21px;font-weight:600;color:#111;margin:0;text-align:center}
+#crash .row{justify-content:center}
+#crash button{background:none;padding:0}
+#crash button img{display:block;width:150px;max-width:40vw;height:auto}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.row button{background:#1c5f9e;color:#fff;padding:7px 18px}
+#arrow{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:3;display:flex}
+#arrow img{width:54px;height:auto}
+#side{position:fixed;top:0;right:0;bottom:0;width:104px;background:#d6d6d6;z-index:3;display:none;flex-direction:column;justify-content:space-evenly;align-items:center;overflow-y:auto}
+body.open #side{display:flex}
+body.open #arrow{right:108px}
+body.open #arrow img{transform:scaleX(-1)}
+body.open #actions{right:104px}
+#side button{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:2px}
+#side .ico{max-width:98px;max-height:min(96px,15vh);width:auto;height:auto}
+#side .lbl{height:auto}
+#side [data-tab=dir] .lbl{width:100px}
+#side [data-tab=game] .lbl{width:70px}
+#side [data-tab=port] .lbl{width:80px}
+#side [data-tab=mod] .lbl{width:58px}
+#edit{width:min(440px,94vw)}
+#editcover{display:flex;gap:14px;align-items:center;margin:6px 0 10px}
+#editcover .tile{width:96px;height:96px;flex:none;background-size:cover}
+#editbtns{display:flex;flex-direction:column;gap:8px}
+#editbtns button{background:#1c5f9e;color:#fff;padding:7px 14px;text-align:left}
+#editpath{word-break:break-all}
+#info{position:fixed;inset:0;height:fit-content;z-index:2;box-shadow:0 0 0 100vmax #000b;width:min(700px,94vw);max-height:86vh;overflow:auto}
+#info h3{font-size:14px;color:#5aaeff;margin:14px 0 4px}
+#info p,#info li{font-size:13px;color:#ddd;line-height:1.6}
+#info ul{padding-left:18px}
+#info code{background:#111;padding:1px 5px;font-family:Consolas,monospace}
+#info table{width:100%;border-collapse:collapse;font-size:13px}
+#info td{padding:6px 4px;border-bottom:1px solid #0b3f94;vertical-align:top}
+#info td button{background:#1c5f9e;color:#fff;padding:4px 12px;white-space:nowrap}
+#modlist{list-style:none;max-height:50vh;overflow:auto}
+#modlist button{width:100%;text-align:left;padding:10px;border-bottom:1px solid #0b3f94;display:flex;justify-content:space-between;gap:10px}
+#modlist button.on{background:#2e74a8;color:#fff}
+@media(max-width:600px){header{font-size:13px;grid-template-columns:0 minmax(0,1fr) 62px}#youtube img{height:24px}#games button{grid-template-columns:56px 1fr;height:76px}.tile{width:56px;height:56px;font-size:20px}.info b{font-size:15px;padding:0}}
+</style>
+</head>
+<body>
+<nav><div id="ports"></div></nav>
+<div id="stage">
+<header><button id="mute" aria-label="Música" title="Música"></button><h1 id="title"><canvas role="img" aria-label="Open Source Launcher" height="30"></canvas></h1><button id="youtube" aria-label="Abrir o canal no YouTube" title="Canal no YouTube"><img src="/youtube.png" alt=""></button></header>
+<div id="bg" aria-hidden="true"></div>
+<ul id="games"></ul>
+<div id="actions">
+<button id="modbtn" aria-label="Mods" title="Mods"><img src="/mod.png" alt=""><span id="count" hidden></span></button>
+<button id="play" aria-label="Iniciar" title="Iniciar"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></button>
+</div>
+<div id="msg" role="status"></div>
+</div>
+<button id="arrow" aria-label="Informações" aria-expanded="false" title="Informações"><img src="/seta.png" alt=""></button>
+<aside id="side">
+<button data-tab="dir" aria-label="directories" title="directories"><img class="ico" src="/i_dir.png" alt=""><img class="lbl" src="/t_dir.png" alt=""></button>
+<button data-tab="game" aria-label="game files" title="game files"><img class="ico" src="/i_game.png" alt=""><img class="lbl" src="/t_game.png" alt=""></button>
+<button data-tab="port" aria-label="source ports" title="source ports"><img class="ico" src="/i_gear.png" alt=""><img class="lbl" src="/t_port.png" alt=""></button>
+<button data-tab="mod" aria-label="mods" title="mods"><img class="ico" src="/mod.png" alt=""><img class="lbl" src="/t_mod.png" alt=""></button>
+</aside>
+<dialog id="info" aria-labelledby="infotitle">
+<h2 id="infotitle"></h2><div id="infobody"></div>
+<div class="row"><button id="infoclose">Fechar</button></div>
+</dialog>
+<dialog id="edit" aria-labelledby="edittitle">
+<h2 id="edittitle">Editar jogo</h2>
+<div id="editcover"><span class="tile" id="editprev"></span><div id="editbtns"><button id="pick">Escolher capa...</button><button id="nocover">Remover capa</button></div></div>
+<input id="file" type="file" accept="image/*" hidden>
+<label for="editname">Nome</label><input id="editname" maxlength="80">
+<p id="editpath"></p><p id="editerr" role="alert" style="color:#ff7b70"></p>
+<div class="row"><button id="editcancel">Cancelar</button><button id="editok">Salvar</button></div>
+</dialog>
+<dialog id="crash" aria-labelledby="crashmsg">
+<p id="crashmsg" lang="en">it looks like there's something wrong with the source port or the game file</p>
+<div class="row"><button id="crashclose" aria-label="close"><img src="/close.png" alt=""></button></div>
+</dialog>
+<dialog id="cfg">
+<h2 id="cfgtitle"></h2>
+<p id="cfgerr" role="alert" style="color:#ff7b70;font-weight:600;font-size:14px"></p>
+<label for="exe">Executável (.exe)</label><input id="exe">
+<label for="gameDir">Pasta do jogo</label><input id="gameDir">
+<p id="hint"></p>
+<label for="modDir">Pasta dos mods</label><input id="modDir">
+<label for="args">Parâmetros extras</label><input id="args">
+<p>Campos vazios usam as pastas ports, games e mods ao lado do programa.</p>
+<div class="row"><button id="cancel">Cancelar</button><button id="ok">Salvar</button></div>
+</dialog>
+<dialog id="mods">
+<h2>Mods</h2><p id="modhelp"></p><ul id="modlist"></ul>
+<div class="row"><button id="done">Pronto</button></div>
+</dialog>
+<script>
+const t=new URLSearchParams(location.search).get('t'),$=id=>document.getElementById(id);
+let S,P;
+new EventSource('/api/alive?t='+t);
+const api=(p,body)=>fetch('/api/'+p+'?t='+t,body?{method:'POST',body:JSON.stringify(body)}:{}).then(r=>r.json());
+const say=(s,err)=>{$('msg').textContent=s;$('msg').className=err?'err':''};
+const save=()=>api('save',{port:P.id,state:P.state});
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const size=n=>(n/1048576).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' MB';
+// ports com imagem própria no lugar da sigla
+const GEAR=`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6" stroke-width="4.5"/><circle cx="12" cy="12" r="9.3" stroke-width="3.2" stroke-dasharray="3.65 3.65"/></svg>`;
+const art={xash3d:'/xash3d.png',uzdoom:'/uzdoom.png',quake1:'/quake1.png',quake2:'/quake2.png',eduke32:'/eduke32.png',nblood:'/nblood.png',rtcw:'/rtcw.png',quake3:'/quake3.png',ecwolf:'/ecwolf.png',raze:'/raze.png',sam:'/sam.png',dhewm3:'/dhewm3.png',doom64:'/doom64.png',psydoom:'/psydoom.png'};
+const paint=(e,p)=>{if(art[p.id]){e.textContent='';e.style.background=`url(${art[p.id]}) center/contain no-repeat`;e.style.border='0'}else e.style.background=p.color};
+// título desenhado com a fonte em imagem (só minúsculas, 20x30 por letra)
+const GLYPHS='abcdefghijklmnopqrstuvwxyz346+|2157890',font=new Image();
+let titleText='Open Source Launcher';
+function setTitle(s){
+  titleText=s;const c=$('title').firstElementChild;c.width=s.length*20;c.setAttribute('aria-label',s);
+  const x=c.getContext('2d');
+  [...s.toLowerCase()].forEach((ch,i)=>{const k=GLYPHS.indexOf(ch);if(k>=0)x.drawImage(font,k*20,0,20,30,i*20,0,20,30)})
+}
+font.onload=()=>setTitle(titleText);font.src='/font.png';
+const current=()=>P.games.find(g=>g.path===P.state.game);
+// nome e capa escolhidos pela pessoa
+const custom=g=>(P.state.custom||{})[g.path]||{};
+const gameName=g=>custom(g).name||g.name;
+const coverURL=f=>`/api/coverimg?t=${t}&f=${f}`;
+const paintTile=(e,g)=>{paint(e,P);const c=custom(g).cover;if(c){e.textContent='';e.style.background=`url(${coverURL(c)}) center/cover no-repeat`}};
+// clicar e segurar (ou botão direito) abre o menu de edição
+let held=false;
+function longPress(b,fn){
+  let timer,x0,y0;const stop=()=>clearTimeout(timer);
+  b.addEventListener('pointerdown',e=>{if(e.button>0)return;held=false;x0=e.clientX;y0=e.clientY;timer=setTimeout(()=>{held=true;fn()},550)});
+  b.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
+  for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,stop);
+  b.addEventListener('contextmenu',e=>{e.preventDefault();stop();held=true;fn()})
+}
+function draw(){
+  const nav=$('ports');nav.textContent='';
+  for(const p of S.ports){
+    const b=el('button',(p===P?'on':'')+(p.exe||p.id==='sam'&&p.games.length?'':' missing'));
+    b.title=p.name;b.setAttribute('aria-label',p.name);
+    const i=el('span','badge',p.tag);paint(i,p);b.append(i);
+    b.onclick=async()=>{P=p;draw();await save();reload()};
+    const row=el('div','prow');row.append(b);
+    if(p===P){const gb=el('button');gb.id='gear';gb.title=gb.ariaLabel='Configurar '+p.name;gb.innerHTML=GEAR;gb.onclick=openCfg;row.append(gb)}
+    nav.append(row)
+  }
+  setTitle('Open Source Launcher | '+P.name);
+  $('bg').style.backgroundImage=art[P.id]?`url(${art[P.id]})`:'none';
+  const ul=$('games'),top=ul.scrollTop;ul.textContent='';
+  if(!P.games.length)ul.append(el('li','empty',`Nenhum jogo para o ${P.name}. Coloque ${P.hint} na pasta games\\${P.id}, ou toque na engrenagem para apontar uma pasta que você já tem. Depois clique no ícone do port de novo.`));
+  for(const g of P.games){
+    const li=el('li'),b=el('button',g.path===P.state.game?'on':''),tile=el('span','tile',P.tag),info=el('span','info');
+    paintTile(tile,g);b.title=g.path;
+    info.append(el('b',null,gameName(g)),el('span',null,'Tamanho: '+size(g.size)),el('span',null,'Última vez: '+((P.state.lastRun||{})[g.path]||'Nunca')));
+    b.append(tile,info);li.append(b);ul.append(li);
+    b.onclick=async()=>{if(held){held=false;return}P.state.game=g.path;draw();await save();reload()};
+    longPress(b,()=>openEdit(g));
+    b.ondblclick=play
+  }
+  ul.scrollTop=top;
+  const n=P.state.mods.length;$('count').hidden=!n;$('count').textContent=n;
+  say(P.exe||P.id==='sam'?[current()&&gameName(current()),...P.state.mods.map(m=>m.split(/[\\/]/).pop())].filter(Boolean).join('  +  '):`${P.name} não instalado: coloque o port em ports\\${P.id} ou toque na engrenagem.`)
+}
+async function reload(){
+  const top=$('ports').scrollTop;
+  S=await api('state');muted=S.muted;P=S.ports.find(p=>p.id===S.port);draw();applyMusic();$('ports').scrollTop=top
+}
+async function play(){
+  say('Abrindo...');await save();const r=await api('launch',{});
+  if(r.error){say(r.error,true);checkGame()}else{await reload();say('Jogo iniciado.')}
+}
+function drawMods(){
+  const ul=$('modlist');ul.textContent='';
+  $('modhelp').textContent=P.id==='xash3d'?'No Xash3D, cada mod aparece como um jogo na lista.':P.single?'Este port carrega um mod (pasta) por vez.':'O número mostra a ordem de carregamento.';
+  if(!P.mods.length&&P.id!=='xash3d')ul.append(el('li','empty',P.id==='psydoom'?'Nenhuma pasta de mod. Coloque as pastas em mods\\psydoom.':P.single?'Nenhuma pasta de mod encontrada junto do jogo.':`Nenhum mod. Coloque os arquivos em mods\\${P.id}.`));
+  for(const m of P.mods){
+    const k=P.state.mods.indexOf(m.path),li=el('li'),b=el('button',k<0?'':'on');
+    b.setAttribute('aria-pressed',k>=0);b.append(el('span',null,m.name),el('span',null,k<0?'':k+1));
+    b.onclick=()=>{if(k>=0)P.state.mods.splice(k,1);else if(P.single)P.state.mods=[m.path];else P.state.mods.push(m.path);drawMods();draw();save()};
+    li.append(b);ul.append(li)
+  }
+}
+let editing,pending,clearC,prevURL;
+function toPng(file){return new Promise((ok,bad)=>{const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const s=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=256;
+    c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):bad(),'image/png')};
+  img.onerror=()=>{URL.revokeObjectURL(url);bad()};img.src=url})}
+function drawPreview(){
+  const e=$('editprev');e.textContent='';e.style.background='';
+  if(pending)e.style.background=`url(${prevURL}) center/cover no-repeat`;
+  else if(!clearC&&custom(editing).cover)e.style.background=`url(${coverURL(custom(editing).cover)}) center/cover no-repeat`;
+  else paint(e,P)
+}
+function openEdit(g){
+  if($('edit').open)return;
+  editing=g;pending=null;clearC=false;if(prevURL)URL.revokeObjectURL(prevURL);prevURL='';
+  $('editname').value=gameName(g);$('editname').placeholder=g.name;$('editpath').textContent=g.path;$('editerr').textContent='';
+  drawPreview();$('edit').showModal();$('editname').select()
+}
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;
+  try{pending=await toPng(f);if(prevURL)URL.revokeObjectURL(prevURL);prevURL=URL.createObjectURL(pending);clearC=false;$('editerr').textContent='';drawPreview()}
+  catch(e){$('editerr').textContent='Não consegui abrir essa imagem. Tente PNG, JPG, GIF ou WebP.'}
+};
+$('nocover').onclick=()=>{pending=null;clearC=true;drawPreview()};
+$('editcancel').onclick=()=>$('edit').close();
+$('editok').onclick=async()=>{
+  const g=editing;let r;
+  if(pending){
+    r=await fetch(`/api/cover?t=${t}&port=${encodeURIComponent(P.id)}&game=${encodeURIComponent(g.path)}`,{method:'POST',body:pending}).then(x=>x.json());
+    if(r.error){$('editerr').textContent=r.error;return}
+  }
+  const name=$('editname').value.trim();
+  r=await api('custom',{port:P.id,game:g.path,name:name===g.name?'':name,clearCover:clearC&&!pending});
+  if(r.error){$('editerr').textContent=r.error;return}
+  $('edit').close();await reload()
+};
+$('play').onclick=play;
+// música de fundo: pausa se estiver sem som ou enquanto o jogo roda
+const music=new Audio('/music.webm');music.loop=true;music.volume=.5;
+let muted=false,running=false;
+const SPK='<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z"/>';
+function applyMusic(){
+  $('mute').innerHTML=SPK+(muted?'<path d="M16 9l5 6m0-6l-5 6" stroke="currentColor" stroke-width="2" fill="none"/>':'<path d="M15.5 8.5a5 5 0 010 7M18 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" fill="none"/>')+'</svg>';
+  $('mute').setAttribute('aria-pressed',muted);$('mute').title=muted?'Ligar a música':'Desligar a música';
+  if(muted||running)music.pause();else music.play().catch(()=>{})
+}
+$('mute').onclick=()=>{muted=!muted;applyMusic();fetch(`/api/mute?t=${t}&v=${muted?1:0}`)};
+// se o navegador bloquear o som automático, começa no primeiro toque
+for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,()=>applyMusic(),{once:true});
+const checkGame=async()=>{try{const st=await api('status');running=st.running;applyMusic();if(st.crashed&&!$('crash').open)$('crash').showModal()}catch(e){}};
+setInterval(checkGame,1000);
+const dismiss=async()=>{await api('close',{});$('crash').close()};
+$('crashclose').onclick=dismiss;
+$('crash').oncancel=e=>{e.preventDefault();dismiss()};
+$('youtube').onclick=async()=>{const r=await api('youtube',{});if(r.error)say(r.error,true)};
+$('modbtn').onclick=async()=>{await reload();drawMods();$('mods').showModal()};
+$('done').onclick=()=>$('mods').close();
+const link=(id,text)=>`<button data-link="${id}">${text}</button>`;
+const sites=[['ecwolf','ECWolf','Wolfenstein 3D e Spear of Destiny'],['uzdoom','UZDoom','Doom, Heretic, Hexen'],['psydoom','PsyDoom','Doom e Final Doom do PlayStation'],['doom64','Doom64EX+','Doom 64. Projeto arquivado em 2025'],['eduke32','EDuke32','Duke Nukem 3D'],['raze','Raze','Shadow Warrior (e outros jogos Build)'],['nblood','NBlood','Blood'],['qu
