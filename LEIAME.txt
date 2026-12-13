@@ -1,0 +1,19 @@
+Open Source Launcher - código-fonte
+
+Compilar no Windows (precisa do Go 1.21 ou mais novo, https://go.dev/dl):
+    go build -ldflags="-H=windowsgui -s -w" -o "Open Source Launcher.exe" .
+
+Arquivos principais:
+    main.go     programa, servidor local e abertura dos jogos
+    watch.go    aviso quando o jogo fecha com erro
+    help.go     links das abas de tutorial
+    custom.go   nome e capa escolhidos para cada jogo (pasta covers)
+    ports.go    lista de ports, busca de jogos e mods, parâmetros de cada um
+    ui.html     interface (HTML, CSS e JavaScript)
+    *.png       ícones e fonte do título
+    rsrc_windows_amd64.syso   ícone do .exe (gerado por icon.py)
+
+O link do canal fica em main.go, na linha "channelURL".
+Os links das abas de tutorial ficam em help.go (mapa "links").
+Para adicionar um port: inclua uma linha em "ports" (ports.go), as regras dele
+em findGames, findMods e command, e o ícone em main.go e ui.html (const art).
